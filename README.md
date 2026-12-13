@@ -1,7 +1,5 @@
 # StudySpace
 
-[![CI](https://github.com/orivstelq/studyspace/actions/workflows/ci.yml/badge.svg)](https://github.com/orivstelq/studyspace/actions/workflows/ci.yml)
-
 StudySpace is a full-stack directory for finding study-friendly places. It combines public search and verified listing provenance with private Saved collections, study preferences, recommendations, reviews, reports, and moderator workflows.
 
 [View the staging site](https://studyspace-staging.vercel.app) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Deployment](docs/DEPLOYMENT.md)

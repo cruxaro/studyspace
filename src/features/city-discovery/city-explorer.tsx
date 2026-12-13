@@ -34,7 +34,23 @@ async function fetchDiscovery(body: object, signal: AbortSignal): Promise<Search
         body: JSON.stringify(body),
         signal: AbortSignal.any([signal, AbortSignal.timeout(18_000)]),
     });
-    return await response.json() as SearchResponse;
+    const payload: unknown = await response.json();
+    const result = payload && typeof payload === "object" && "status" in payload ? payload : null;
+    if (response.status === 429 || result?.status === "busy") return { status: "busy" };
+    if (result?.status === "invalid") return { status: "invalid" };
+    if (!response.ok || !result) return { status: "unavailable" };
+    if (result.status === "city-not-found") return { status: "city-not-found" };
+    if (result.status === "choose-city" && "cities" in result && Array.isArray(result.cities)) {
+        return { status: "choose-city", cities: result.cities };
+    }
+    if ("places" in result && Array.isArray(result.places) && "stale" in result && typeof result.stale === "boolean") {
+        if (result.status === "nearby-places") return { status: "nearby-places", places: result.places, stale: result.stale };
+        if (result.status === "places" && "city" in result && result.city && typeof result.city === "object" &&
+            "label" in result.city && typeof result.city.label === "string") {
+            return result as Extract<DiscoveryResult, { status: "places" }>;
+        }
+    }
+    return { status: "unavailable" };
 }
 
 function ResultCard({ place, city, selected, onSelect }: {

@@ -263,3 +263,25 @@ test("retains city results if the nearby provider is unavailable", async ({ page
     await expect(page.getByRole("status").filter({ hasText: "Nearby search is temporarily unavailable" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Near Austin, Texas" })).toBeVisible();
 });
+
+test("keeps the published directory and city search usable after an unexpected discovery response", async ({ page }) => {
+    let requests = 0;
+    await page.route(api, (route) => {
+        requests++;
+        if (requests === 1) return route.fulfill({ status: 502, json: { message: "Upstream unavailable" } });
+        if (requests === 2) return route.fulfill({ json: { status: "places" } });
+        return route.fulfill({ json: found });
+    });
+
+    await page.goto("/explore");
+    await page.getByLabel("US city and state").fill("Austin, TX");
+    const search = page.getByRole("button", { name: "Find places" });
+    const error = page.getByRole("heading", { name: "City search is temporarily unavailable" });
+    for (let attempt = 0; attempt < 2; attempt++) {
+        await search.click();
+        await expect(error).toBeVisible();
+        await expect(page.getByRole("link", { name: "Albert B. Alkek Library" })).toBeVisible();
+    }
+    await search.click();
+    await expect(page.getByRole("heading", { name: "Near Austin, Texas" })).toBeVisible();
+});
